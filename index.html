@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BCR-ABL1监测分析工具 - 修复版</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+        }
+        
+        :root {
+            --primary-color: #3498db;
+            --success-color: #006f01;
+            --warning-color: #ddd802;
+            --danger-color: #ff0101;
+            --light-bg: #f5f7fa;
+            --dark-text: #2c3e50;
+            --light-text: #7f8c8d;
+            --border-color: #e0e0e0;
+            --sidebar-bg: #1a2b3c;
+        }
+        
+        body {
+            background-color: var(--light-bg);
+            padding: 15px;
+            line-height: 1.5;
+            font-size: 14px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+        
+        .header {
+            padding: 15px;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+            background: white;
+        }
+        
+        .header h1 {
+            color: var(--dark-text);
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            color: var(--light-text);
+            font-size: 12px;
+        }
+        
+        .content {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        @media (min-width: 768px) {
+            .content {
+                flex-direction: row;
+            }
+        }
+        
+        .sidebar {
+            width: 100%;
+            background: var(--sidebar-bg);
+            color: white;
+            padding: 15px;
+        }
+        
+        @media (min-width: 768px) {
+            .sidebar {
+                width: 280px;
+                flex-shrink: 0;
+            }
+        }
+        
+        .main-content {
+            flex: 1;
+            padding: 15px;
+        }
+        
+        .upload-section {
+            background: #f8f9fa;
+            border: 2px dashed #dee2e6;
+            border-radius: 6px;
+            padding: 15px;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        
+        .btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            width: 100%;
+            margin: 5px 0;
+        }
+        
+        .btn:hover {
+            background: #2980b9;
+        }
+        
+        .btn-success {
+            background: var(--success-color);
+        }
+        
+        .btn-warning {
+            background: var(--warning-color);
+        }
+        
+        .btn-danger {
+            background: var(--danger-color);
+        }
+        
+        .chart-container {
+            width: 100%;
+            height: 350px;
+            margin: 15px 0;
+        }
+        
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        
+        .time-controls {
+            display: flex;
+            justify-content: center;
+            margin: 10px 0;
+            gap: 5px;
+        }
+        
+        .time-btn {
+            padding: 6px 12px;
+            background: #ecf0f1;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .time-btn.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+        
+        .export-btn {
+            background: var(--success-color);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+        
+        .export-btn:hover {
+            background: #005a01;
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: space-around;
+            margin: 10px 0;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 5px;
+            font-size: 12px;
+        }
+        
+        .legend-color {
+            width: 15px;
+            height: 12px;
+            border-radius: 2px;
+            margin-right: 5px;
+        }
+        
+        .diagnosis-panel {
+            padding: 12px;
+            margin: 15px 0;
+            border-radius: 4px;
+            border-left: 4px solid var(--warning-color);
+        }
+        
+        .diagnosis-good {
+            background: #e8f6f3;
+            border-left-color: var(--success-color);
+        }
+        
+        .diagnosis-warning {
+            background: #fff9e6;
+            border-left-color: var(--warning-color);
+        }
+        
+        .diagnosis-critical {
+            background: #fdeaea;
+            border-left-color: var(--danger-color);
+        }
+        
+        .recommendation-section {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+        
+        .reference {
+            font-size: 12px;
+            color: var(--light-text);
+            margin-top: 15px;
+            text-align: center;
+            padding: 10px;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .examiner-input {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 5px;
+        }
+        
+        .examiner-input input {
+            padding: 4px 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 12px;
+            width: 150px;
+            margin-left: 5px;
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 12px;
+            display: none;
+        }
+        
+        .data-table th, .data-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: center;
+        }
+        
+        .data-table th {
+            background-color: #f2f2f2;
+        }
+        
+        .toggle-table {
+            background: none;
+            border: none;
+            color: var(--primary-color);
+            cursor: pointer;
+            text-decoration: underline;
+            font-size: 12px;
+            margin: 10px 0;
+            display: block;
+            width: 100%;
+            text-align: center;
+        }
+        
+        .form-group {
+            margin-bottom: 10px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 13px;
+            color: white;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        
+        .patient-list {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        
+        .patient-item {
+            padding: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .patient-item:last-child {
+            border-bottom: none;
+        }
+        
+        .patient-info {
+            flex: 1;
+        }
+        
+        .patient-actions {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .search-box {
+            margin-bottom: 10px;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+            font-size: 13px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .search-box input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .status-message {
+            padding: 8px;
+            margin: 8px 0;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 12px;
+        }
+        
+        .status-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .data-management {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+        
+        .data-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+        
+        .data-form input {
+            flex: 1;
+            min-width: 120px;
+            padding: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+            font-size: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .data-form input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .data-form button {
+            flex: 0 0 auto;
+            white-space: nowrap;
+            padding: 6px 10px;
+            font-size: 12px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .data-list {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        
+        .data-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 12px;
+        }
+        
+        .data-item:last-child {
+            border-bottom: none;
+        }
+        
+        .btn-small {
+            padding: 4px 8px;
+            font-size: 11px;
+        }
+        
+        .current-patient {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+        
+        /* 修复数据管理区域样式 */
+        .data-management h3 {
+            color: white;
+            margin: 0 0 10px;
+            font-size: 14px;
+        }
+        
+        /* 确保添加按钮在电脑端可见 */
+        @media (max-width: 767px) {
+            .data-form {
+                flex-direction: column;
+            }
+            
+            .data-form input, .data-form button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>BCR-ABL1监测分析工具 - 修复版</h1>
+            <p>上传检测数据，生成专业监测图表与诊断建议</p>
+        </div>
+        
+        <div class="content">
+            <div class="sidebar">
+                <div class="current-patient" id="currentPatientInfo">
+                    请选择或添加患者
+                </div>
+                
+                <div class="search-box">
+                    <input type="text" id="patientSearch" placeholder="搜索患者...">
+                </div>
+                
+                <div class="patient-list" id="patientList">
+                    <p style="text-align: center; padding: 20px; color: rgba(255, 255, 255, 0.7);">暂无患者数据</p>
+                </div>
+                
+                <h3 style="color: white; margin: 15px 0 10px; font-size: 14px;">添加新患者</h3>
+                
+                <div class="form-group">
+                    <label for="patientId">患者ID</label>
+                    <input type="text" id="patientId" placeholder="例如：P001">
+                </div>
+                <div class="form-group">
+                    <label for="patientName">患者姓名</label>
+                    <input type="text" id="patientName" placeholder="请输入患者姓名">
+                </div>
+                <div class="form-group">
+                    <label for="patientAge">年龄</label>
+                    <input type="number" id="patientAge" placeholder="请输入年龄">
+                </div>
+                <div class="form-group">
+                    <label for="patientGender">性别</label>
+                    <select id="patientGender">
+                        <option value="male">男</option>
+                        <option value="female">女</option>
+                    </select>
+                </div>
+                <button class="btn" onclick="addPatient()">添加患者</button>
+                
+                <div class="data-management">
+                    <h3>数据管理</h3>
+                    
+                    <div class="data-form">
+                        <input type="date" id="newDataDate">
+                        <input type="number" id="newDataValue" step="0.001" placeholder="BCR-ABL1 IS% 值" min="0.001">
+                        <button onclick="addDataPoint()">添加数据点</button>
+                    </div>
+                    
+                    <div class="data-list" id="dataList">
+                        <p style="text-align: center; padding: 10px; color: rgba(255, 255, 255, 0.7);">暂无数据</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="main-content">
+                <div class="upload-section">
+                    <h3>上传检测数据</h3>
+                    <p>支持CSV格式，请确保包含日期和BCR-ABL1 IS%数值列</p>
+                    <input type="file" id="fileInput" accept=".csv" style="display: none;">
+                    <button class="btn" onclick="document.getElementById('fileInput').click()">选择CSV文件</button>
+                    <p id="fileName" style="margin-top: 10px; font-style: italic; font-size: 12px;">未选择文件</p>
+                    <div id="uploadStatus"></div>
+                </div>
+                
+                <div class="time-controls">
+                    <button class="time-btn active" onclick="setTimeRange(2)">近两年数据</button>
+                    <button class="time-btn" onclick="setTimeRange(5)">全部数据</button>
+                    <button class="export-btn" onclick="exportChart()">导出图表 (4K)</button>
+                </div>
+                
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #006f01;"></div>
+                        <span>疗效满意 (≤ 0.1%)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #ddd802;"></div>
+                        <span>警告 (0.1% - 1%)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #ff0101;"></div>
+                        <span>治疗失败 (> 1%)</span>
+                    </div>
+                </div>
+                
+                <div id="chart" class="chart-container"></div>
+                
+                <button class="toggle-table" onclick="toggleDataTable()">▼ 显示/隐藏详细数据表格</button>
+                
+                <table id="dataTable" class="data-table">
+                    <thead>
+                        <tr>
+                            <th>日期</th>
+                            <th>BCR-ABL1 IS%</th>
+                            <th>疗效评估</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- 数据将通过JavaScript动态填充 -->
+                    </tbody>
+                </table>
+                
+                <div id="diagnosisPanel" class="diagnosis-panel">
+                    <h3>诊断结果</h3>
+                    <p id="diagnosisText">请上传数据以生成诊断结果</p>
+                </div>
+                
+                <div class="recommendation-section">
+                    <h3>AI分析与建议</h3>
+                    <div id="recommendationContent">
+                        <p>请上传数据以获取个性化治疗建议。</p>
+                    </div>
+                </div>
+                
+                <div class="reference">
+                    <p>动态图默认只显示最近两年的结果，如需两年前的结果请参照上方表格</p>
+                    <p>参考文献：NCCN Guidelines Version 1.2019 Chronic Myeloid Leukemia</p>
+                    <p class="examiner">检验者：
+                        <input type="text" id="examinerInput" placeholder="请输入检验者姓名" value="待填写">
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化ECharts实例
+        const chartDom = document.getElementById('chart');
+        const myChart = echarts.init(chartDom);
+        let allData = [];
+        let currentTimeRange = 2; // 默认显示近两年
+        let currentPatient = null;
+        let patients = JSON.parse(localStorage.getItem('cmlPatients')) || [];
+        
+        // 从localStorage加载检验者姓名
+        let examinerName = localStorage.getItem('cmlExaminer') || '待填写';
+        document.getElementById('examinerInput').value = examinerName;
+
+        // 初始化页面
+        function initPage() {
+            renderPatientList();
+            if (patients.length > 0) {
+                selectPatient(patients[0].id);
+            }
+            
+            // 添加搜索功能
+            document.getElementById('patientSearch').addEventListener('input', function(e) {
+                const searchTerm = e.target.value.toLowerCase();
+                renderPatientList(searchTerm);
+            });
+            
+            // 文件上传处理
+            document.getElementById('fileInput').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    document.getElementById('fileName').textContent = `已选择文件: ${file.name}`;
+                    processUploadedFile(file);
+                }
+            });
+            
+            // 检验者姓名输入框监听
+            document.getElementById('examinerInput').addEventListener('input', function(e) {
+                examinerName = e.target.value;
+                localStorage.setItem('cmlExaminer', examinerName);
+            });
+            
+            // 初始化图表
+            updateChart();
+        }
+
+        // 渲染患者列表
+        function renderPatientList(searchTerm = '') {
+            const patientList = document.getElementById('patientList');
+            
+            const filteredPatients = patients.filter(patient => 
+                patient.id.toLowerCase().includes(searchTerm) || 
+                patient.name.toLowerCase().includes(searchTerm)
+            );
+            
+            if (filteredPatients.length === 0) {
+                patientList.innerHTML = '<p style="text-align: center; padding: 20px; color: rgba(255, 255, 255, 0.7);">暂无患者数据</p>';
+                return;
+            }
+            
+            let html = '';
+            
+            filteredPatients.forEach(patient => {
+                html += `
+                    <div class="patient-item ${currentPatient && currentPatient.id === patient.id ? 'active' : ''}">
+                        <div class="patient-info">
+                            <strong>${patient.name}</strong> (${patient.id})<br>
+                            <small>${patient.age}岁, ${patient.gender === 'male' ? '男' : '女'}</small>
+                        </div>
+                        <div class="patient-actions">
+                            <button class="btn btn-small" onclick="selectPatient('${patient.id}')">查看</button>
+                            <button class="btn btn-small btn-danger" onclick="deletePatient('${patient.id}')">删除</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            patientList.innerHTML = html;
+        }
+
+        // 添加患者
+        function addPatient() {
+            const id = document.getElementById('patientId').value.trim();
+            const name = document.getElementById('patientName').value.trim();
+            const age = document.getElementById('patientAge').value;
+            const gender = document.getElementById('patientGender').value;
+            
+            if (!id || !name || !age) {
+                alert('请填写完整的患者信息');
+                return;
+            }
+            
+            if (patients.find(p => p.id === id)) {
+                alert('患者ID已存在，请使用不同的ID');
+                return;
+            }
+            
+            const newPatient = {
+                id,
+                name,
+                age: parseInt(age),
+                gender,
+                data: [],
+                createdAt: new Date().toISOString()
+            };
+            
+            patients.push(newPatient);
+            localStorage.setItem('cmlPatients', JSON.stringify(patients));
+            
+            // 清空表单
+            document.getElementById('patientId').value = '';
+            document.getElementById('patientName').value = '';
+            document.getElementById('patientAge').value = '';
+            
+            renderPatientList();
+            selectPatient(id);
+        }
+
+        // 删除患者
+        function deletePatient(patientId) {
+            if (!confirm('确定要删除此患者及其所有数据吗？此操作不可撤销。')) {
+                return;
+            }
+            
+            patients = patients.filter(p => p.id !== patientId);
+            localStorage.setItem('cmlPatients', JSON.stringify(patients));
+            
+            if (currentPatient && currentPatient.id === patientId) {
+                currentPatient = null;
+                clearPatientData();
+            }
+            
+            renderPatientList();
+            
+            if (patients.length > 0) {
+                selectPatient(patients[0].id);
+            } else {
+                document.getElementById('currentPatientInfo').textContent = '请选择或添加患者';
+            }
+        }
+
+        // 选择患者
+        function selectPatient(patientId) {
+            currentPatient = patients.find(p => p.id === patientId);
+            if (!currentPatient) return;
+            
+            document.getElementById('currentPatientInfo').innerHTML = 
+                `<strong>当前患者:</strong> ${currentPatient.name} (${currentPatient.id})<br>
+                 <small>${currentPatient.age}岁, ${currentPatient.gender === 'male' ? '男' : '女'}</small>`;
+            
+            allData = currentPatient.data || [];
+            renderPatientList();
+            updateChart();
+            updateDataList();
+            updateDiagnosis();
+            updateRecommendations();
+            updateDataTable();
+        }
+
+        // 清空患者数据
+        function clearPatientData() {
+            allData = [];
+            updateChart();
+            updateDataList();
+            updateDiagnosis();
+            updateRecommendations();
+            updateDataTable();
+        }
+
+        // 添加数据点
+        function addDataPoint() {
+            if (!currentPatient) {
+                alert('请先选择患者');
+                return;
+            }
+            
+            const date = document.getElementById('newDataDate').value;
+            const value = parseFloat(document.getElementById('newDataValue').value);
+            
+            if (!date || isNaN(value) || value <= 0) {
+                alert('请输入有效的日期和数值');
+                return;
+            }
+            
+            const newDataPoint = {
+                date: new Date(date),
+                value: value,
+                formattedDate: formatDate(new Date(date))
+            };
+            
+            allData.push(newDataPoint);
+            // 按日期排序
+            allData.sort((a, b) => a.date - b.date);
+            
+            // 更新患者数据
+            currentPatient.data = allData;
+            localStorage.setItem('cmlPatients', JSON.stringify(patients));
+            
+            // 清空表单
+            document.getElementById('newDataDate').value = '';
+            document.getElementById('newDataValue').value = '';
+            
+            updateChart();
+            updateDataList();
+            updateDiagnosis();
+            updateRecommendations();
+            updateDataTable();
+            
+            // 显示成功消息
+            const statusDiv = document.getElementById('uploadStatus');
+            statusDiv.innerHTML = `<div class="status-success">成功添加数据点: ${newDataPoint.formattedDate} - ${value.toFixed(3)}%</div>`;
+        }
+
+        // 删除数据点
+        function deleteDataPoint(index) {
+            if (!confirm('确定要删除此数据点吗？')) {
+                return;
+            }
+            
+            allData.splice(index, 1);
+            currentPatient.data = allData;
+            localStorage.setItem('cmlPatients', JSON.stringify(patients));
+            
+            updateChart();
+            updateDataList();
+            updateDiagnosis();
+            updateRecommendations();
+            updateDataTable();
+            
+            // 显示成功消息
+            const statusDiv = document.getElementById('uploadStatus');
+            statusDiv.innerHTML = '<div class="status-success">数据点已删除</div>';
+        }
+
+        // 更新数据列表
+        function updateDataList() {
+            const dataList = document.getElementById('dataList');
+            
+            if (allData.length === 0) {
+                dataList.innerHTML = '<p style="text-align: center; padding: 10px; color: rgba(255, 255, 255, 0.7);">暂无数据</p>';
+                return;
+            }
+            
+            let html = '';
+            
+            allData.forEach((item, index) => {
+                // 评估结果
+                let assessment = '';
+                if (item.value <= 0.1) {
+                    assessment = '<span style="color: #006f01;">疗效满意</span>';
+                } else if (item.value <= 1) {
+                    assessment = '<span style="color: #ddd802;">警告</span>';
+                } else {
+                    assessment = '<span style="color: #ff0101;">治疗失败</span>';
+                }
+                
+                html += `
+                    <div class="data-item">
+                        <span>${item.formattedDate}: ${item.value.toFixed(3)}% ${assessment}</span>
+                        <button class="btn btn-small btn-danger" onclick="deleteDataPoint(${index})">删除</button>
+                    </div>
+                `;
+            });
+            
+            dataList.innerHTML = html;
+        }
+
+        // 处理上传的文件
+        function processUploadedFile(file) {
+            if (!currentPatient) {
+                alert('请先选择患者');
+                return;
+            }
+            
+            const statusDiv = document.getElementById('uploadStatus');
+            
+            // 检查文件类型
+            if (!file.name.endsWith('.csv')) {
+                statusDiv.innerHTML = '<div class="status-error">错误：请上传CSV格式的文件</div>';
+                return;
+            }
+            
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    const csvData = e.target.result;
+                    const parsedData = parseCSVData(csvData);
+                    
+                    if (parsedData.length > 0) {
+                        allData = [...allData, ...parsedData];
+                        // 按日期排序
+                        allData.sort((a, b) => a.date - b.date);
+                        
+                        // 更新患者数据
+                        currentPatient.data = allData;
+                        localStorage.setItem('cmlPatients', JSON.stringify(patients));
+                        
+                        statusDiv.innerHTML = `<div class="status-success">成功导入 ${parsedData.length} 条数据</div>`;
+                        updateChart();
+                        updateDataList();
+                        updateDiagnosis();
+                        updateRecommendations();
+                        updateDataTable();
+                    } else {
+                        statusDiv.innerHTML = '<div class="status-error">错误：未能从CSV文件中解析出有效数据</div>';
+                    }
+                } catch (error) {
+                    console.error('Error processing file:', error);
+                    statusDiv.innerHTML = `<div class="status-error">错误：处理文件时发生错误 - ${error.message}</div>`;
+                }
+            };
+            
+            reader.onerror = function() {
+                statusDiv.innerHTML = '<div class="status-error">错误：读取文件失败</div>';
+            };
+            
+            reader.readAsText(file);
+        }
+        
+        // 解析CSV数据
+        function parseCSVData(csvText) {
+            const lines = csvText.split('\n');
+            const data = [];
+            
+            // 跳过标题行，从第二行开始（索引1）
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (line === '') continue; // 跳过空行
+                
+                // 简单的CSV解析，假设格式为 "日期,数值"
+                const parts = line.split(',');
+                if (parts.length >= 2) {
+                    const dateStr = parts[0].trim();
+                    const valueStr = parts[1].trim();
+                    
+                    // 尝试解析日期
+                    const date = parseDate(dateStr);
+                    // 尝试解析数值
+                    const value = parseFloat(valueStr);
+                    
+                    if (date && !isNaN(value) && value > 0) {
+                        data.push({
+                            date: date,
+                            value: value,
+                            formattedDate: formatDate(date)
+                        });
+                    }
+                }
+            }
+            
+            return data;
+        }
+        
+        // 解析日期字符串
+        function parseDate(dateStr) {
+            // 尝试多种日期格式
+            const formats = [
+                /(\d{4})-(\d{1,2})-(\d{1,2})/, // YYYY-MM-DD
+                /(\d{1,2})\/(\d{1,2})\/(\d{4})/, // MM/DD/YYYY
+                /(\d{4})\/(\d{1,2})\/(\d{1,2})/  // YYYY/MM/DD
+            ];
+            
+            for (const format of formats) {
+                const match = dateStr.match(format);
+                if (match) {
+                    let year, month, day;
+                    
+                    if (format === formats[0]) { // YYYY-MM-DD
+                        year = parseInt(match[1]);
+                        month = parseInt(match[2]) - 1; // 月份从0开始
+                        day = parseInt(match[3]);
+                    } else if (format === formats[1]) { // MM/DD/YYYY
+                        month = parseInt(match[1]) - 1;
+                        day = parseInt(match[2]);
+                        year = parseInt(match[3]);
+                    } else { // YYYY/MM/DD
+                        year = parseInt(match[1]);
+                        month = parseInt(match[2]) - 1;
+                        day = parseInt(match[3]);
+                    }
+                    
+                    return new Date(year, month, day);
+                }
+            }
+            
+            return null;
+        }
+        
+        // 格式化日期
+        function formatDate(date) {
+            return date.toLocaleDateString('zh-CN', {year: 'numeric', month: 'short'});
+        }
+
+        // 更新图表
+        function updateChart() {
+            if (allData.length === 0) {
+                // 显示空状态
+                myChart.setOption({
+                    title: {
+                        text: '暂无数据，请上传或添加数据',
+                        left: 'center',
+                        top: 'center',
+                        textStyle: {
+                            color: '#7f8c8d',
+                            fontSize: 16,
+                            fontWeight: 'normal'
+                        }
+                    },
+                    xAxis: { show: false },
+                    yAxis: { show: false },
+                    series: []
+                });
+                return;
+            }
+            
+            // 根据时间范围筛选数据
+            const filteredData = filterDataByTimeRange(allData, currentTimeRange);
+            
+            // 疗效区域划分 - 根据图片中的标准
+            const satisfactoryThreshold = 0.1;  // 疗效满意阈值
+            const warningThreshold = 1;         // 警告阈值
+            
+            // 计算Y轴范围，确保从0.001开始
+            const minValue = 0.001;
+            const maxValue = Math.max(100, Math.max(...filteredData.map(d => d.value)) * 1.1);
+            
+            const option = {
+                backgroundColor: '#ffffff',
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        return `${params[0].name}<br/>BCR-ABL1 IS: ${params[0].value.toFixed(3)}%`;
+                    }
+                },
+                xAxis: {
+                    type: 'category',
+                    data: filteredData.map(item => item.formattedDate),
+                    axisLine: {
+                        lineStyle: {
+                            color: '#7f8c8d'
+                        }
+                    },
+                    axisLabel: {
+                        interval: 0,
+                        rotate: filteredData.length > 6 ? 45 : 0 // 数据点多时旋转标签
+                    }
+                },
+                yAxis: {
+                    type: 'log',
+                    logBase: 10,
+                    min: minValue,  // 从0.001%开始，符合图片标准
+                    max: maxValue,  // 动态调整最大值
+                    axisLabel: {
+                        formatter: function(value) {
+                            return value.toFixed(3) + '%';  // 显示三位小数，符合图片标准
+                        }
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: '#f0f0f0'
+                        }
+                    },
+                    name: 'BCR-ABL1 IS%',
+                    nameLocation: 'middle',
+                    nameGap: 40
+                },
+                series: [
+                    {
+                        data: filteredData.map(item => item.value),
+                        type: 'line',
+                        smooth: true,
+                        symbol: 'circle',
+                        symbolSize: 6,
+                        lineStyle: {
+                            width: 2,
+                            color: '#000'  // 黑色线条，符合图片
+                        },
+                        itemStyle: {
+                            color: '#000'  // 黑色数据点，符合图片
+                        },
+                        markArea: {
+                            silent: true,
+                            itemStyle: {
+                                color: 'rgba(0, 111, 1, 0.8)'  // 绿色区域
+                            },
+                            data: [[
+                                {
+                                    yAxis: minValue
+                                },
+                                {
+                                    yAxis: satisfactoryThreshold
+                                }
+                            ]]
+                        }
+                    },
+                    // 添加黄色区域
+                    {
+                        type: 'line',
+                        markArea: {
+                            silent: true,
+                            itemStyle: {
+                                color: 'rgba(221, 216, 2, 0.8)'  // 黄色区域
+                            },
+                            data: [[
+                                {
+                                    yAxis: satisfactoryThreshold
+                                },
+                                {
+                                    yAxis: warningThreshold
+                                }
+                            ]]
+                        },
+                        data: []  // 无实际数据，仅用于绘制区域
+                    },
+                    // 添加红色区域
+                    {
+                        type: 'line',
+                        markArea: {
+                            silent: true,
+                            itemStyle: {
+                                color: 'rgba(255, 1, 1, 0.8)'  // 红色区域
+                            },
+                            data: [[
+                                {
+                                    yAxis: warningThreshold
+                                },
+                                {
+                                    yAxis: maxValue
+                                }
+                            ]]
+                        },
+                        data: []  // 无实际数据，仅用于绘制区域
+                    }
+                ],
+                grid: {
+                    left: '5%',
+                    right: '5%',
+                    bottom: '15%',
+                    top: '10%',
+                    containLabel: true
+                }
+            };
+            
+            myChart.setOption(option, true);
+        }
+
+        // 根据时间范围筛选数据
+        function filterDataByTimeRange(data, years) {
+            if (years === 5 || data.length === 0) return data; // 显示全部数据
+            
+            const cutoffDate = new Date();
+            cutoffDate.setFullYear(cutoffDate.getFullYear() - years);
+            
+            return data.filter(item => item.date > cutoffDate);
+        }
+
+        // 设置时间范围
+        function setTimeRange(years) {
+            currentTimeRange = years;
+            
+            // 更新按钮状态
+            document.querySelectorAll('.time-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            updateChart();
+        }
+
+        // 导出图表为高分辨率图片
+        function exportChart() {
+            if (allData.length === 0) {
+                alert('没有数据可导出');
+                return;
+            }
+            
+            // 设置高pixelRatio for 4K分辨率
+            const url = myChart.getDataURL({
+                type: 'png',
+                pixelRatio: 4,  // 提高分辨率，4倍
+                backgroundColor: '#fff'
+            });
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'BCR-ABL1监测图表.png';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // 更新诊断结果
+        function updateDiagnosis() {
+            if (allData.length === 0) {
+                document.getElementById('diagnosisPanel').className = 'diagnosis-panel';
+                document.getElementById('diagnosisText').innerHTML = '请上传数据以生成诊断结果';
+                return;
+            }
+            
+            const latestValue = allData[allData.length - 1].value;
+            const diagnosisPanel = document.getElementById('diagnosisPanel');
+            const diagnosisText = document.getElementById('diagnosisText');
+            
+            // 清除所有诊断类别
+            diagnosisPanel.className = 'diagnosis-panel';
+            
+            if (latestValue <= 0.1) {
+                diagnosisPanel.classList.add('diagnosis-good');
+                diagnosisText.innerHTML = `
+                    <strong>疗效满意</strong><br>
+                    最新检测值: ${latestValue.toFixed(3)}%<br>
+                    您的BCR-ABL1水平处于理想范围，表明当前治疗方案有效。建议继续当前治疗并定期监测。
+                `;
+            } else if (latestValue <= 1) {
+                diagnosisPanel.classList.add('diagnosis-warning');
+                diagnosisText.innerHTML = `
+                    <strong>警告</strong><br>
+                    最新检测值: ${latestValue.toFixed(3)}%<br>
+                    您的BCR-ABL1水平略有升高，需密切关注。建议与医生讨论是否需要调整治疗方案。
+                `;
+            } else {
+                diagnosisPanel.classList.add('diagnosis-critical');
+                diagnosisText.innerHTML = `
+                    <strong>治疗失败</strong><br>
+                    最新检测值: ${latestValue.toFixed(3)}%<br>
+                    您的BCR-ABL1水平显著升高，当前治疗方案可能已失效。请立即咨询专科医生调整治疗方案。
+                `;
+            }
+        }
+
+        // 更新AI建议
+        function updateRecommendations() {
+            if (allData.length === 0) {
+                document.getElementById('recommendationContent').innerHTML = 
+                    '<p>请上传数据以获取个性化治疗建议。</p>';
+                return;
+            }
+            
+            const latestValue = allData[allData.length - 1].value;
+            const trend = calculateTrend(allData);
+            const recommendationContent = document.getElementById('recommendationContent');
+            
+            let recommendations = '';
+            
+            if (latestValue <= 0.1) {
+                recommendations = `
+                    <p><strong>基于NCCN指南的建议：</strong></p>
+                    <ul>
+                        <li>继续当前TKI治疗，每3个月监测一次BCR-ABL1水平</li>
+                        <li>保持良好的服药依从性，避免漏服药物</li>
+                        <li>关注药物副作用，定期检查肝功能、血常规等</li>
+                    </ul>
+                    <p><strong>前沿技术参考：</strong></p>
+                    <p>研究表明，持续深度分子学反应超过2年的患者可考虑尝试治疗中止(TFR)。如需了解更多，请咨询您的专科医生。</p>
+                `;
+            } else if (latestValue <= 1) {
+                recommendations = `
+                    <p><strong>基于NCCN指南的建议：</strong></p>
+                    <ul>
+                        <li>评估药物依从性，确保按时按量服药</li>
+                        <li>考虑进行BCR-ABL1激酶区突变检测</li>
+                        <li>${trend === 'rising' ? '由于数值呈上升趋势，建议尽快与医生讨论调整治疗方案' : '加强监测频率，改为每1-2个月检测一次'}</li>
+                    </ul>
+                    <p><strong>前沿技术参考：</strong></p>
+                    <p>新一代测序技术可检测低水平突变，有助于早期发现耐药。数字PCR技术可提高检测灵敏度，更准确监测微小残留病。</p>
+                `;
+            } else {
+                recommendations = `
+                    <p><strong>基于NCCN指南的建议：</strong></p>
+                    <ul>
+                        <li>立即进行BCR-ABL1激酶区突变分析</li>
+                        <li>评估转换为二代或三代TKI的可能性</li>
+                        <li>考虑异基因造血干细胞移植评估</li>
+                    </ul>
+                    <p><strong>前沿技术参考：</strong></p>
+                    <p>第三代TKI药物对多种耐药突变有效。新型治疗策略如联合用药、免疫治疗等可能为耐药患者提供新选择。建议参加临床试验或咨询专科医疗中心。</p>
+                `;
+            }
+            
+            recommendationContent.innerHTML = recommendations;
+        }
+
+        // 计算趋势（简单实现）
+        function calculateTrend(data) {
+            if (data.length < 3) return 'stable';
+            
+            const recentValues = data.slice(-3).map(item => item.value);
+            if (recentValues[2] > recentValues[0] * 1.1) return 'rising';
+            if (recentValues[2] < recentValues[0] * 0.9) return 'falling';
+            return 'stable';
+        }
+
+        // 更新数据表格
+        function updateDataTable() {
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+            
+            if (allData.length === 0) {
+                return;
+            }
+            
+            allData.forEach((item, index) => {
+                const row = document.createElement('tr');
+                
+                // 评估结果
+                let assessment = '';
+                if (item.value <= 0.1) {
+                    assessment = '<span style="color: #006f01;">疗效满意</span>';
+                } else if (item.value <= 1) {
+                    assessment = '<span style="color: #ddd802;">警告</span>';
+                } else {
+                    assessment = '<span style="color: #ff0101;">治疗失败</span>';
+                }
+                
+                row.innerHTML = `
+                    <td>${item.formattedDate}</td>
+                    <td>${item.value.toFixed(3)}%</td>
+                    <td>${assessment}</td>
+                    <td><button class="btn btn-small btn-danger" onclick="deleteDataPoint(${index})">删除</button></td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+
+        // 切换数据表格显示
+        function toggleDataTable() {
+            const table = document.getElementById('dataTable');
+            const button = document.querySelector('.toggle-table');
+            
+            if (table.style.display === 'none' || table.style.display === '') {
+                table.style.display = 'table';
+                button.innerHTML = '▲ 显示/隐藏详细数据表格';
+            } else {
+                table.style.display = 'none';
+                button.innerHTML = '▼ 显示/隐藏详细数据表格';
+            }
+        }
+
+        // 初始化图表
+        function initChart() {
+            updateChart();
+        }
+        
+        // 窗口调整大小时重置图表
+        window.addEventListener('resize', function() {
+            myChart.resize();
+        });
+        
+        // 页面加载完成后初始化
+        window.addEventListener('DOMContentLoaded', function() {
+            initPage();
+            initChart();
+        });
+    </script>
+</body>
+</html>
